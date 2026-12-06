@@ -534,6 +534,9 @@ function renderStats(){const s=gs(),r=TOPICS.map(t=>{const[c,n]=s[t]||[0,0];retu
 $("statsBody").innerHTML=`<p class="hint">Cuenta la práctica y las tarjetas V/F. Se guarda en este navegador.</p><ul class="sl">${r.map(x=>`<li class="srow"><span class="sn">${x.t}</span><span class="meter"><i class="${x.n&&x.p<70?"lo":""}" style="width:${x.p}%"></i></span><span class="sp">${x.n?`${x.p}% (${x.c}/${x.n})`:"sin datos"}</span></li>`).join("")}</ul><p class="verdict">${w.length?"A reforzar: "+w.join(", "):r.some(x=>x.n)?"Sin temas flojos por ahora.":"Respondé algunas preguntas para ver tus números."}</p><div class="actions"><button type="button" class="btn danger" id="rst">Borrar estadísticas</button></div>`;
 $("rst").onclick=()=>{try{localStorage.removeItem(STK)}catch(e){}renderStats()}}
 renderStats();
+/* temas de la teoría */
+(function(){const cs=[...document.querySelectorAll("#tfilters .chip")],ar=[...document.querySelectorAll("article.theory")];
+cs.forEach(c=>c.addEventListener("click",()=>{cs.forEach(x=>x.setAttribute("aria-pressed",x===c?"true":"false"));ar.forEach(a=>a.hidden=a.dataset.t!==c.dataset.t);$("tfilters").scrollIntoView({block:"start"})}))})();
 /* teoría <-> práctica */
 document.querySelectorAll("article.theory").forEach((a,i)=>a.querySelector("h2").insertAdjacentHTML("afterend",`<div class="actions"><button type="button" class="btn" data-practice="${TOPICS[i]}">Practicar este tema</button></div>`));
 document.addEventListener("click",e=>{const t=e.target.closest("[data-theory]"),p=e.target.closest("[data-practice]");
