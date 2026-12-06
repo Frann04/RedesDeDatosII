@@ -99,6 +99,21 @@ details.exam ul{list-style:none;padding-left:0}
 .b{display:inline-block;font:600 .72rem var(--mono);padding:1px 7px;border-radius:4px;margin-right:6px;vertical-align:1px}
 .b.v{background:var(--ok-soft);color:var(--ok)} .b.f{background:var(--bad-soft);color:var(--bad)}
 .bn{font-size:.78rem;color:var(--muted)}
+
+.count{margin:0;font:600 .82rem var(--mono);background:var(--accent-soft);color:var(--accent);padding:6px 12px;border-radius:999px}
+.tabs{overflow-x:auto;white-space:nowrap}.tab{flex:none}
+#viewTarjetas,#viewSubnetting,#viewDiagramas{display:flex;flex-direction:column;gap:20px}
+ul.sl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.srow{display:flex;gap:10px;align-items:center;font-size:.9rem}.sn{width:62px;font-weight:600}
+.meter{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:50px}.meter i{display:block;height:100%;background:var(--ok)}.meter i.lo{background:var(--bad)}
+.sp{width:108px;text-align:right;font:.76rem var(--mono);color:var(--muted)}
+input.ans{font:500 1.1rem var(--mono);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%;box-sizing:border-box}
+.sq{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));row-gap:6px;padding:4px 0}
+.ah{justify-self:center;text-align:center;font:600 .74rem var(--sans);background:var(--accent-soft);border-radius:6px;padding:4px 6px;overflow-wrap:anywhere}
+.m{--ac:var(--muted);position:relative;border-bottom:2px solid var(--ac);text-align:center;font:500 .74rem var(--mono);padding:2px 4px 4px;margin-top:8px;overflow-wrap:anywhere}
+.m.now{--ac:var(--accent);color:var(--accent)}
+.m::after{content:"";position:absolute;bottom:-6px;border:5px solid transparent}
+.m.r::after{right:-3px;border-left:8px solid var(--ac)}.m.l::after{left:-3px;border-right:8px solid var(--ac)}
 </style>
 
 <div class="wrap">
@@ -107,9 +122,11 @@ details.exam ul{list-style:none;padding-left:0}
       <h1>Práctica Parcial Redes</h1>
       <p class="sub">Preguntas de los finales y la promoción. Cada ronda mezcla preguntas y opciones.</p>
     </div>
+  <p class="count" id="count"></p>
   </header>
-  <nav class="tabs" role="tablist" aria-label="Secciones"><button type="button" class="tab" role="tab" data-v="practica" aria-selected="true">Práctica</button><button type="button" class="tab" role="tab" data-v="teoria" aria-selected="false">Teoría</button></nav>
+  <nav class="tabs" role="tablist" aria-label="Secciones"><button type="button" class="tab" role="tab" data-v="practica" aria-selected="true">Práctica</button><button type="button" class="tab" role="tab" data-v="teoria" aria-selected="false">Teoría</button><button type="button" class="tab" role="tab" data-v="tarjetas" aria-selected="false">Tarjetas V/F</button><button type="button" class="tab" role="tab" data-v="subnetting" aria-selected="false">Subnetting</button><button type="button" class="tab" role="tab" data-v="diagramas" aria-selected="false">Diagramas</button></nav>
   <div id="viewPractice">
+  <div class="filters" id="modes" aria-label="Filtrar por"><button type="button" class="chip" data-m="exam" aria-pressed="true">Por examen</button><button type="button" class="chip" data-m="topic" aria-pressed="false">Por tema</button></div>
   <div class="filters" id="filters" aria-label="Filtrar por examen"></div>
 
   <div>
@@ -118,6 +135,8 @@ details.exam ul{list-style:none;padding-left:0}
   </div>
 
   <main id="stage"></main>
+
+  <details class="panel" id="statsPanel"><summary>Estadísticas por tema</summary><div class="pbody" id="statsBody"></div></details>
 
   <details class="panel" id="addPanel">
     <summary>Agregar pregunta</summary>
@@ -171,6 +190,9 @@ C: .
 S: 250 OK
 C: QUIT</pre><p>Códigos útiles: 2xx éxito, 3xx seguir enviando, 4xx error temporal (421 servicio no disponible), 5xx error permanente (550 destino incorrecto).</p><p>El mensaje en sí (RFC 5322) tiene <strong>encabezado</strong> (From:, To:, Subject:…) y <strong>cuerpo</strong>, separados por una línea en blanco. Ojo: el sobre (MAIL FROM, RCPT TO) es del protocolo SMTP y no tiene por qué coincidir con los From y To del encabezado.</p><p><strong>SPF</strong>: un registro TXT en el DNS del dominio que lista qué servidores pueden enviar mail en su nombre. Sirve contra el spam y la suplantación.</p><h3>MIME</h3><p>SMTP original solo transporta <strong>ASCII de 7 bits</strong>: ni ñ, ni acentos, ni archivos binarios. <strong>MIME</strong> lo extiende sin cambiar SMTP, agregando cabeceras que describen el cuerpo:</p><ul><li><strong>MIME-Version: 1.0</strong></li><li><strong>Content-Type</strong>: tipo/subtipo, por ejemplo text/plain, image/jpeg, application/octet- stream o <strong>multipart/mixed</strong>.</li><li><strong>Content-Transfer-Encoding</strong>: cómo se codificó el cuerpo. <strong>Base64</strong> para binarios (3 bytes se convierten en 4 caracteres) y <strong>quoted-printable</strong> para texto con algunos caracteres no ASCII.</li></ul><p>Con <strong>multipart</strong>, un mismo mail tiene <strong>varias partes</strong> separadas por un <em>boundary</em>: el texto, la imagen 1, la imagen 2… Así un mail puede llevar <strong>muchos adjuntos</strong>.</p><h3>POP3 frente a IMAP</h3><ul class="tl"><li><strong>Puerto</strong> — POP3: TCP 110 · IMAP: TCP 143</li><li><strong>Idea</strong> — POP3: descargar el correo a la · IMAP: trabajar sobre el servidor</li><li><strong></strong> — POP3: máquina local</li><li><strong>Dónde quedan los</strong> — POP3: en el equipo (download and · IMAP: en el servidor</li><li><strong>mensajes</strong> — POP3: delete) o copia en ambos</li><li><strong></strong> — POP3: (download and keep)</li><li><strong>Carpetas</strong> — POP3: no · IMAP: sí: INBOX y las que crees, y mover</li><li><strong></strong> — IMAP: mensajes entre ellas</li><li><strong>Varios dispositivos</strong> — POP3: cada uno ve lo suyo · IMAP: todos ven lo mismo, sincronizado</li><li><strong>Descarga parcial</strong> — POP3: no · IMAP: sí (por ejemplo, solo los</li><li><strong></strong> — IMAP: encabezados)</li></ul><p>POP3 tiene tres fases: autorización (usuario y clave), transacción (LIST, RETR, DELE) y actualización (al hacer QUIT se borran los marcados).</p><p>Regla para las preguntas: si alguien ve <strong>la misma estructura de carpetas en la PC y en el</strong> <strong>celular</strong>, usa <strong>IMAP</strong>.</p><details class="exam"><summary>En los parciales</summary><div><p>Escenario: Juan (micorreo.com) le manda un mail a María (abc.com).</p><ul><li class="vf"><span class="b f">F</span> El MUA en la PC de María consultará por el registro MX de abc.com. El MX del destino lo consulta el servidor de correo emisor (micorreo.com).</li><li class="vf"><span class="b f">F</span> La PC de María consultará por el registro MX de micorreo.com. María no consulta ningún MX para leer; el MX que importa es el de abc.com, y lo busca el lado de Juan.</li><li class="vf"><span class="b f">F</span> María podría usar SMTP para leer el correo. SMTP solo transfiere; para leer, POP3 o IMAP.</li><li class="vf"><span class="b v">V</span> María podría usar IMAP para leer el correo (o POP3).</li><li class="vf"><span class="b v">V</span> El servidor de abc.com recibirá una conexión TCP al puerto 25 desde el servidor de micorreo.com.</li><li class="vf"><span class="b v">V</span> Como María ve la misma estructura de carpetas en la PC y en el celular, usa IMAP.</li><li class="vf"><span class="b f">F</span> …entonces usa POP3. POP3 descarga a cada equipo; la sincronización es de IMAP.</li><li class="vf"><span class="b f">F</span> Si Juan quiere mandar dos imágenes, no puede en el mismo mail. Con MIME multipart puede mandar varios adjuntos.</li></ul></div></details></article>
 </section>
+  <section id="viewTarjetas" hidden aria-label="Tarjetas V/F"><div class="filters" id="cfilters"></div><div class="card" id="cstage"></div></section>
+  <section id="viewSubnetting" hidden aria-label="Subnetting"><div class="filters" id="sfilters"></div><div class="card" id="sstage"></div></section>
+  <section id="viewDiagramas" hidden aria-label="Diagramas"><div class="filters" id="dfilters"></div><div class="card" id="dstage"></div></section>
   <footer>© 2026 · Hecho por @FrancoCazala</footer>
 </div>
 
@@ -351,23 +373,27 @@ const KEY="redes-quiz-custom-v1";
 let custom=[];
 try{custom=JSON.parse(localStorage.getItem(KEY)||"[]")||[]}catch(e){custom=[]}
 function saveCustom(){try{localStorage.setItem(KEY,JSON.stringify(custom))}catch(e){}}
-const toQ=(x)=>({s:x.s||"Mis preguntas",q:x.q,c:x.c,e:x.e,o:x.o.map(o=>[o[0],!!o[1],o[2]||""]),custom:x.custom});
+const TOPICS=["IPv4","ICMP","ARP","DHCP","NAT","IPv6","UDP","TCP","DNS","HTTP","Correo"];
+const TR=[["HTTP",/HTTP|If-Modified/i],["Correo",/mail|correo|MUA|SMTP|IMAP|POP3/i],["IPv6",/IPv6|NDP|DAD/],["DNS",/\bDNS\b|SOA|root-server|\bMX\b/i],["DHCP",/DHCP/],["ARP",/\bARP\b/],["NAT",/\bNAT\b|NAPT|Port Forwarding/i],["UDP",/\bUDP\b/],["TCP",/TCP|ssthresh|congesti|\bISN\b|\bMSS\b|1\.1\.1\.1/i],["ICMP",/ICMP/]];
+function topicOf(x){if(x.t)return x.t;for(const[t,r]of TR)if(r.test(x.q))return t;const c={};for(const o of x.o)for(const[t,r]of TR)if(r.test(o[0])){c[t]=(c[t]||0)+1;break}const b=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return b&&b[1]>=2?b[0]:"IPv4"}
+const toQ=(x)=>({s:x.s||"Mis preguntas",t:topicOf(x),q:x.q,c:x.c,e:x.e,o:x.o.map(o=>[o[0],!!o[1],o[2]||""]),custom:x.custom});
 function allQ(){return BASE.map(toQ).concat(custom.map(x=>toQ({...x,custom:true})))}
 
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let filter="Todas", deck=[], idx=0, correct=0, answered=false;
+let mode="exam", filter="Todas", deck=[], idx=0, correct=0, answered=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 function renderFilters(){
-  const srcs=["Todas",...new Set(allQ().map(q=>q.s))];
+  document.querySelectorAll("#modes .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.m===mode));
+  const srcs=["Todas",...(mode==="topic"?TOPICS.filter(t=>allQ().some(q=>q.t===t)):new Set(allQ().map(q=>q.s)))];
   if(!srcs.includes(filter))filter="Todas";
   $("filters").innerHTML=srcs.map(s=>`<button type="button" class="chip" aria-pressed="${s===filter}" data-s="${esc(s)}">${esc(s)}</button>`).join("");
 }
 $("filters").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;filter=b.dataset.s;renderFilters();newRound()});
 
 function newRound(){
-  const pool=allQ().filter(q=>filter==="Todas"||q.s===filter);
+  const pool=allQ().filter(q=>filter==="Todas"||(mode==="topic"?q.t:q.s)===filter);
   deck=shuffle(pool).map(q=>({...q,o:shuffle(q.o)}));
   idx=0;correct=0;render();
 }
@@ -413,11 +439,12 @@ function check(){
   });
   if(allRight)correct++;
   $("fb").innerHTML=`<p class="verdict ${allRight?"ok":"bad"}">${allRight?"Bien, todo correcto.":"Hay errores. En verde punteado, las correctas que no marcaste."}</p>${q.e?`<p class="ex">${esc(q.e)}</p>`:""}`;
+  rec(q.t,allRight);$("fb").insertAdjacentHTML("beforeend",`<div class="actions"><button type="button" class="btn" data-theory="${esc(q.t)}">Ver teoría: ${esc(q.t)}</button></div>`);
   $("check").hidden=true;$("next").hidden=false;
   $("next").textContent=idx+1>=deck.length?"Ver resultado":"Siguiente";$("next").focus();
   updStatus();
 }
-document.addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("viewPractice").hidden&&!e.target.closest("form,textarea")){const b=answered?$("next"):$("check");if(b&&!b.hidden){e.preventDefault();b.click()}}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("viewPractice").hidden&&!e.target.closest("form,textarea,[data-theory],[data-practice]")){const b=answered?$("next"):$("check");if(b&&!b.hidden){e.preventDefault();b.click()}}});
 
 /* agregar preguntas */
 let optN=0;
@@ -461,14 +488,59 @@ renderFilters();renderCustom();newRound();
 </script>
 <script>
 (function(){
-const views={practica:document.getElementById("viewPractice"),teoria:document.getElementById("viewTheory")};
-const tabs=Array.from(document.querySelectorAll(".tab"));
-function show(v){if(!views[v])v="practica";for(const k in views)views[k].hidden=(k!==v);tabs.forEach(t=>{const on=t.dataset.v===v;t.setAttribute("aria-selected",on?"true":"false")})}
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const IDS={practica:"viewPractice",teoria:"viewTheory",tarjetas:"viewTarjetas",subnetting:"viewSubnetting",diagramas:"viewDiagramas"},tabs=[...document.querySelectorAll(".tab")];
+function show(v){if(!IDS[v])v="practica";for(const k in IDS)$(IDS[k]).hidden=(k!==v);tabs.forEach(t=>t.setAttribute("aria-selected",t.dataset.v===v?"true":"false"))}
+const go=v=>tabs.find(t=>t.dataset.v===v).click();
 tabs.forEach(t=>t.addEventListener("click",()=>{show(t.dataset.v);try{location.hash=t.dataset.v}catch(e){}}));
-function fromHash(){show((location.hash||"").slice(1)==="teoria"?"teoria":"practica")}
-addEventListener("hashchange",fromHash);fromHash();
-const chips=Array.from(document.querySelectorAll("#tfilters .chip")),arts=Array.from(document.querySelectorAll("article.theory"));
-chips.forEach(c=>c.addEventListener("click",()=>{chips.forEach(x=>x.setAttribute("aria-pressed",x===c?"true":"false"));arts.forEach(a=>a.hidden=(a.dataset.t!==c.dataset.t));const a=arts.find(a=>a.dataset.t===c.dataset.t);if(a)a.scrollIntoView({block:"start"})}));
+addEventListener("hashchange",()=>show((location.hash||"").slice(1)));show((location.hash||"").slice(1));
+function chips(el,list,cur,fn){el.innerHTML=list.map(x=>`<button type="button" class="chip" aria-pressed="${x===cur}">${esc(x)}</button>`).join("");el.onclick=e=>{const b=e.target.closest(".chip");if(b)fn(b.textContent)}}
+/* cuenta regresiva */
+const t0=new Date();t0.setHours(0,0,0,0);const nd=Math.round((new Date(2026,11,16)-t0)/864e5);
+$("count").textContent=nd>1?`Faltan ${nd} días · 16/12 ¡a recibirte!`:nd===1?"Falta 1 día · mañana te recibís":nd===0?"¡Hoy es el día! A recibirte de Ingeniero":"¡Felicitaciones, Ingeniero!";
+/* estadísticas */
+const STK="redes-stats-v1",gs=()=>{try{return JSON.parse(localStorage.getItem(STK)||"{}")||{}}catch(e){return{}}};
+window.rec=(t,ok)=>{const s=gs(),a=s[t]||[0,0];a[1]++;if(ok)a[0]++;s[t]=a;try{localStorage.setItem(STK,JSON.stringify(s))}catch(e){}renderStats()};
+function renderStats(){const s=gs(),r=TOPICS.map(t=>{const[c,n]=s[t]||[0,0];return{t,c,n,p:n?Math.round(c/n*100):0}}),w=r.filter(x=>x.n>=2&&x.p<70).sort((a,b)=>a.p-b.p).map(x=>x.t);
+$("statsBody").innerHTML=`<p class="hint">Cuenta la práctica y las tarjetas V/F. Se guarda en este navegador.</p><ul class="sl">${r.map(x=>`<li class="srow"><span class="sn">${x.t}</span><span class="meter"><i class="${x.n&&x.p<70?"lo":""}" style="width:${x.p}%"></i></span><span class="sp">${x.n?`${x.p}% (${x.c}/${x.n})`:"sin datos"}</span></li>`).join("")}</ul><p class="verdict">${w.length?"A reforzar: "+w.join(", "):r.some(x=>x.n)?"Sin temas flojos por ahora.":"Respondé algunas preguntas para ver tus números."}</p><div class="actions"><button type="button" class="btn danger" id="rst">Borrar estadísticas</button></div>`;
+$("rst").onclick=()=>{try{localStorage.removeItem(STK)}catch(e){}renderStats()}}
+renderStats();
+/* teoría <-> práctica */
+document.querySelectorAll("article.theory").forEach((a,i)=>a.querySelector("h2").insertAdjacentHTML("afterend",`<div class="actions"><button type="button" class="btn" data-practice="${TOPICS[i]}">Practicar este tema</button></div>`));
+document.addEventListener("click",e=>{const t=e.target.closest("[data-theory]"),p=e.target.closest("[data-practice]");
+if(t){go("teoria");const c=document.querySelectorAll("#tfilters .chip")[TOPICS.indexOf(t.dataset.theory)];if(c)c.click()}
+if(p){go("practica");mode="topic";filter=p.dataset.practice;renderFilters();newRound();window.scrollTo({top:0})}});
+/* tarjetas V/F */
+const ALLC=[];document.querySelectorAll("article.theory").forEach((a,i)=>a.querySelectorAll("details.exam ul").forEach(ul=>{const p=ul.previousElementSibling,ctx=p&&p.tagName==="P"?p.textContent.trim():"";
+ul.querySelectorAll("li.vf").forEach(li=>{const c=li.cloneNode(true),tf=c.querySelector(".b").classList.contains("v");c.querySelectorAll(".b,.bn").forEach(x=>x.remove());const tx=c.textContent.trim(),m=tx.match(/^(.+?[.?!])\s+(?=[A-ZÁÉÍÓÚ¿¡])([\s\S]*)$/);ALLC.push({t:TOPICS[i],ctx,tf,q:m?m[1]:tx,e:m?m[2]:""})})}));
+let cd=[],ci=0,cf="Todos";
+function setC(x){cf=x;ci=0;cd=shuffle(ALLC.filter(c=>x==="Todos"||c.t===x));chips($("cfilters"),["Todos",...TOPICS.filter(t=>ALLC.some(c=>c.t===t))],cf,setC);cardR()}
+function cardR(){const s=$("cstage"),c=cd[ci];if(!c){s.innerHTML=`<p class="qtext">Terminaste las ${cd.length} tarjetas.</p><div class="actions"><button type="button" class="btn primary" id="cag">Repetir</button></div>`;$("cag").onclick=()=>setC(cf);return}
+s.innerHTML=`<span class="tag">${c.t} · tarjeta ${ci+1} de ${cd.length}</span>${c.ctx?`<p class="ctx">${esc(c.ctx)}</p>`:""}<p class="qtext">${esc(c.q)}</p><p class="hint">¿Verdadero o falso? Pensalo antes de tocar.</p><div class="actions"><button type="button" class="btn" data-a="1">Verdadero</button><button type="button" class="btn" data-a="0">Falso</button></div><div id="cfb"></div>`;
+s.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const ok=(b.dataset.a==="1")===c.tf;rec(c.t,ok);s.querySelectorAll("[data-a]").forEach(x=>x.disabled=true);
+$("cfb").innerHTML=`<p class="verdict ${ok?"ok":"bad"}">${ok?"Bien. ":"No. "}Es ${c.tf?"verdadero":"falso"}.</p>${c.e?`<p class="ex">${esc(c.e)}</p>`:""}<div class="actions"><button type="button" class="btn primary" id="cnx">Siguiente</button><button type="button" class="btn" data-theory="${c.t}">Ver teoría</button></div>`;$("cnx").onclick=()=>{ci++;cardR()};$("cnx").focus()})}
+setC("Todos");
+/* subnetting */
+const SM=["Broadcast","Dirección de red","Hosts útiles"];let sq,sk=0,sn=0,sm=SM[0];
+const ip2=n=>[n>>>24,n>>>16&255,n>>>8&255,n&255].join(".");
+function setS(x){sm=x;chips($("sfilters"),SM,sm,setS);sNew()}
+function sNew(){const r=()=>Math.floor(Math.random()*256),p=20+Math.floor(Math.random()*11),b=[10,163,172,192,200][Math.floor(Math.random()*5)],ip=((b<<24)|(r()<<16)|(r()<<8)|r())>>>0,h=32-p,mk=(0xFFFFFFFF<<h)>>>0,net=(ip&mk)>>>0,bc=(net|(~mk>>>0))>>>0;sq={ip,p,h,net,bc,B:2**h};
+$("sstage").innerHTML=`<span class="tag">Subnetting · ${sk} de ${sn} correctas</span><p class="qtext">${ip2(ip)}/${p}</p><p class="hint">¿Cuál es ${sm==="Broadcast"?"la dirección de broadcast":sm==="Dirección de red"?"la dirección de red":"la cantidad de hosts útiles"} de esta red?</p><input type="text" class="ans" id="sin" autocomplete="off" aria-label="Respuesta"><div id="sfb"></div><div class="actions"><button type="button" class="btn primary" id="sck">Corregir</button><button type="button" class="btn" id="snx">Otra</button></div>`;
+$("sck").onclick=sCheck;$("snx").onclick=sNew;$("sin").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();sCheck()}}}
+function sCheck(){const q=sq;if(q.done)return;q.done=1;const hu=sm==="Hosts útiles",v=$("sin").value.trim().replace(/\/\d+$/,"").replace(/\s/g,""),want=sm==="Broadcast"?ip2(q.bc):sm==="Dirección de red"?ip2(q.net):String(q.B-2),ok=(hu?v.replace(/\D/g,""):v)===want;sn++;if(ok)sk++;$("sin").disabled=true;
+$("sfb").innerHTML=`<p class="verdict ${ok?"ok":"bad"}">${ok?"Correcto.":"Incorrecto. La respuesta es "+want+"."}</p><p class="ex">/${q.p} deja ${q.h} bits de host, así que el bloque es de ${q.B} direcciones. Red: ${ip2(q.net)}. Broadcast = red + ${q.B-1} = ${ip2(q.bc)}. Hosts útiles = ${q.B} − 2 = ${q.B-2}.</p>`;$("snx").textContent="Siguiente"}
+setS(SM[0]);
+/* diagramas */
+const DG=[
+{n:"Saludo TCP",a:["Cliente","Servidor"],s:[[0,1,"SYN · seq=x","El cliente pide abrir la conexión y manda su número inicial (ISN = x), su ventana y su MSS."],[1,0,"SYN+ACK · seq=y, ack=x+1","El servidor acepta con su propio ISN (y). El SYN consume un número de secuencia, por eso el ACK es x+1."],[0,1,"ACK · ack=y+1","El cliente confirma. Desde acá hay conexión y se pueden mandar datos."],[0,1,"FIN","Para cerrar, quien termina manda FIN. Solo cierra su sentido."],[1,0,"ACK","El otro extremo confirma el FIN, pero todavía puede mandar datos."],[1,0,"FIN","Cuando termina, manda su propio FIN. A veces viaja junto con el ACK anterior y son 3 segmentos."],[0,1,"ACK","Se cierra del todo."]]},
+{n:"DHCP (DORA)",a:["Cliente","Servidor DHCP"],s:[[0,1,"Discover · 0.0.0.0 → 255.255.255.255","Va en broadcast: el cliente todavía no tiene IP ni sabe quién es el servidor. Es UDP, servidor en el puerto 67 y cliente en el 68."],[1,0,"Offer","El servidor ofrece una IP de su pool. Va en unicast o en broadcast, según si el cliente puede recibir unicast."],[0,1,"Request (broadcast)","El cliente acepta una oferta. Va en broadcast para que los otros servidores sepan que no fueron elegidos. Siempre lo manda el cliente."],[1,0,"ACK","El servidor confirma y entrega máscara, gateway, DNS y el lease. Antes de usar la IP, el cliente comprueba con ARP que nadie la tenga."]]},
+{n:"Resolución DNS",a:["PC","DNS local","Raíz","TLD (.ar)","Autoritativo"],s:[[0,1,"¿IP de www.unlp.edu.ar?","Consulta recursiva: la PC pide la respuesta final a su servidor local."],[1,2,"Consulta","Si no está en caché, el local pregunta a un servidor raíz (consulta iterativa)."],[2,1,"Referencia al TLD .ar","El raíz no resuelve nombres: solo dice a quién preguntar."],[1,3,"Consulta","Ahora le pregunta al servidor de .ar."],[3,1,"Referencia a unlp.edu.ar","El TLD delega a los servidores de la zona."],[1,4,"Consulta","Pregunta al servidor autoritativo."],[4,1,"Respuesta (registro A)","El autoritativo responde con autoridad (flag aa)."],[1,0,"Respuesta final","El local la guarda en caché durante el TTL y se la devuelve a la PC."]]},
+{n:"Recorrido de un mail",a:["UA Juan","Srv micorreo.com","DNS","Srv abc.com","UA María"],s:[[0,1,"SMTP · mensaje","Juan manda el mail por SMTP a su servidor, que lo deja en cola (spool)."],[1,2,"¿MX de abc.com?","El servidor emisor consulta el MX del dominio destino. No lo hace la PC de Juan ni la de María."],[2,1,"Servidor de abc.com","El DNS responde con el servidor de correo de abc.com."],[1,3,"SMTP · TCP puerto 25","De servidor a servidor. Si el destino no responde, el mensaje queda en el spool y se reintenta más tarde."],[4,3,"POP3 o IMAP","María lee desde su UA con POP3 (descarga) o IMAP (sincroniza). SMTP no sirve para leer."]]}];
+let dg=0,ds=1;
+function setD(x){dg=DG.findIndex(d=>d.n===x);ds=1;chips($("dfilters"),DG.map(d=>d.n),DG[dg].n,setD);dR()}
+function dR(){const d=DG[dg];$("dstage").innerHTML=`<span class="tag">${d.n} · paso ${ds} de ${d.s.length}</span><div class="sq" style="--n:${d.a.length}">${d.a.map(a=>`<span class="ah">${esc(a)}</span>`).join("")}${d.s.slice(0,ds).map((m,i)=>{const lo=Math.min(m[0],m[1]),hi=Math.max(m[0],m[1]);return`<div class="m ${m[0]<m[1]?"r":"l"}${i===ds-1?" now":""}" style="grid-column:${lo+1}/${hi+2};grid-row:${i+2};margin-inline:${50/(hi-lo+1)}%">${esc(m[2])}</div>`}).join("")}</div><p class="ex">${esc(d.s[ds-1][3])}</p><div class="actions"><button type="button" class="btn" id="dp"${ds<2?" disabled":""}>Anterior</button><button type="button" class="btn primary" id="dn"${ds>=d.s.length?" disabled":""}>Siguiente paso</button><button type="button" class="btn" id="dr">Reiniciar</button></div>`;
+$("dp").onclick=()=>{ds--;dR()};$("dn").onclick=()=>{ds++;dR()};$("dr").onclick=()=>{ds=1;dR()}}
+setD(DG[0].n);
 })();
 </script>
 
