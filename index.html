@@ -930,10 +930,10 @@ s.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const ok=(b.dataset.a==
 $("cfb").innerHTML=`<p class="verdict ${ok?"ok":"bad"}">${ok?"Bien. ":"No. "}Es ${c.tf?"verdadero":"falso"}.</p>${c.e?`<p class="ex">${esc(c.e)}</p>`:""}<div class="actions"><button type="button" class="btn primary" id="cnx">Siguiente</button><button type="button" class="btn" data-theory="${c.t}">Ver teoría</button></div>`;$("cnx").onclick=()=>{ci++;cardR()};$("cnx").focus()})}
 setC("Todos");
 /* subnetting */
-const SM=["Broadcast","Dirección de red","Hosts útiles","Sumarización"];let sq,sk=0,sn=0,sm=SM[0];
+const SM=["Broadcast","Dirección de red","Hosts útiles","Sumarización","¿Se puede asignar?"];let sq,sk=0,sn=0,sm=SM[0];
 const ip2=n=>[n>>>24,n>>>16&255,n>>>8&255,n&255].join(".");
 function setS(x){sm=x;chips($("sfilters"),SM,sm,setS);sNew()}
-function sNew(){if(sm==="Sumarización")return sumNew();const r=()=>Math.floor(Math.random()*256),p=20+Math.floor(Math.random()*11),b=[10,163,172,192,200][Math.floor(Math.random()*5)],ip=((b<<24)|(r()<<16)|(r()<<8)|r())>>>0,h=32-p,mk=(0xFFFFFFFF<<h)>>>0,net=(ip&mk)>>>0,bc=(net|(~mk>>>0))>>>0;sq={ip,p,h,net,bc,B:2**h};
+function sNew(){if(sm==="Sumarización")return sumNew();if(sm==="¿Se puede asignar?")return adrNew();const r=()=>Math.floor(Math.random()*256),p=20+Math.floor(Math.random()*11),b=[10,163,172,192,200][Math.floor(Math.random()*5)],ip=((b<<24)|(r()<<16)|(r()<<8)|r())>>>0,h=32-p,mk=(0xFFFFFFFF<<h)>>>0,net=(ip&mk)>>>0,bc=(net|(~mk>>>0))>>>0;sq={ip,p,h,net,bc,B:2**h};
 $("sstage").innerHTML=`<span class="tag">Subnetting · ${sk} de ${sn} correctas</span><p class="qtext">${ip2(ip)}/${p}</p><p class="hint">¿Cuál es ${sm==="Broadcast"?"la dirección de broadcast":sm==="Dirección de red"?"la dirección de red":"la cantidad de hosts útiles"} de esta red?</p><input type="text" class="ans" id="sin" autocomplete="off" aria-label="Respuesta"><div id="sfb"></div><div class="actions"><button type="button" class="btn primary" id="sck">Corregir</button><button type="button" class="btn" id="snx">Otra</button></div>`;
 $("sck").onclick=sCheck;$("snx").onclick=sNew;$("sin").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();sCheck()}}}
 function sCheck(){const q=sq;if(q.done)return;q.done=1;const hu=sm==="Hosts útiles",v=$("sin").value.trim().replace(/\/\d+$/,"").replace(/\s/g,""),want=sm==="Broadcast"?ip2(q.bc):sm==="Dirección de red"?ip2(q.net):String(q.B-2),ok=(hu?v.replace(/\D/g,""):v)===want;sn++;if(ok)sk++;$("sin").disabled=true;
@@ -958,6 +958,44 @@ function sumCheck(){const q=sq;if(q.done||q.ch===null){if(q.ch===null&&!q.done)$
 let ex;if(q.ok){const o=Math.floor((q.pl-q.sp)>=0?q.sp/8:0);ex=`Sí se pueden. Son ${q.cnt} redes /${q.pl} contiguas y la primera (${ip2(q.first)}) está alineada a un bloque de ${q.cnt*q.size} direcciones. Los bits que cambian son los últimos ${Math.log2(q.cnt)} de la parte de red, así que se comparten ${q.pl} − ${Math.log2(q.cnt)} = ${q.sp} bits. Se ponen en 0 los bits que cambian: ${want}.`}
 else{const why=!q.pw?`hay ${q.cnt} redes y la cantidad no es potencia de 2 (un resumen exacto cubre 2, 4, 8… redes)`:!q.contig?"hay un hueco: no son todas contiguas, así que el resumen incluiría redes que no están en la lista":`no empiezan en un límite alineado: ${ip2(q.first)} no es múltiplo de ${q.cnt*q.size} direcciones, así que no entran en un solo bloque /${q.sp}`;ex=`No se pueden sumarizar exactamente: ${why}. Lo más cercano sería ${ip2(q.cover)}/${q.cp}, pero cubriría direcciones que no pertenecen a la lista (hay que armar más de una ruta o aceptar el exceso).`}
 $("sfb").innerHTML=`<p class="verdict ${good?"ok":"bad"}">${good?"Correcto.":"Incorrecto."}${q.ok?" La ruta resumen es "+want+".":""}</p><p class="ex">${ex}</p>`;$("snx").textContent="Siguiente"}
+
+/* ¿Se puede asignar? (IPv4 e IPv6) */
+const ADR=[
+["224.0.0.0/24","a una red",0,"Es multicast (224.0.0.0/4, de 224.0.0.0 a 239.255.255.255): identifica a un grupo de hosts, no a una red ni a un host. En 224.0.0.0/24 están los grupos de control local (por ejemplo 224.0.0.9 de RIPv2)."],
+["239.255.255.250","a un host",0,"Es multicast (rango 224.0.0.0/4): nunca se asigna a una interfaz como dirección propia."],
+["240.10.20.30","a un host",0,"Pertenece a 240.0.0.0/4, la ex clase E: reservada para uso futuro, no se usa en redes reales."],
+["127.0.0.1","a la interfaz de red de un host",0,"Es loopback (127.0.0.0/8): el equipo la usa para hablar consigo mismo y nunca sale a la red."],
+["127.8.9.10","a un host",0,"Todo 127.0.0.0/8 es loopback, no solo el 127.0.0.1."],
+["0.0.0.0","a un host",0,"Significa «este host» (la usa un equipo que todavía no tiene IP, por ejemplo en el Discover de DHCP). No se asigna."],
+["255.255.255.255","a un host",0,"Es el broadcast limitado: va a todos los hosts del enlace."],
+["169.254.12.7","a un host (configurada a mano)",0,"Es link-local (169.254.0.0/16, APIPA): se autoasigna cuando falla DHCP, vale solo en el enlace local y no se rutea. No se usa como dirección de una red."],
+["192.168.1.10/24","a un host de una red interna",1,"Es privada (RFC 1918: 192.168.0.0/16) y no es ni la dirección de red (.0) ni la de broadcast (.255). Sirve dentro de una red privada."],
+["172.31.200.5/12","a un host de una red interna",1,"172.16.0.0/12 llega hasta 172.31.255.255: es privada. El /12 tiene red 172.16.0.0 y broadcast 172.31.255.255, así que no es ninguna de las dos."],
+["172.32.0.1/16","a un host",1,"Está fuera del rango privado (que termina en 172.31.255.255): es pública. Como /16 tiene red 172.32.0.0, así que .0.1 es un host válido."],
+["10.0.0.0/8","a un host",0,"Es la dirección de red de 10.0.0.0/8 (parte de host toda en 0): identifica a la red, no a un host."],
+["172.16.5.0/23","a un host",1,"La red es 172.16.4.0/23 (llega hasta 172.16.5.255): la .5.0 es una dirección común. Solo sería de red si la máscara fuera /24."],
+["172.16.5.255/23","a un host",0,"Es el broadcast de 172.16.4.0/23 (su último bloque, parte de host toda en 1)."],
+["192.168.1.255/24","a un host",0,"Parte de host toda en 1: es el broadcast de la red."],
+["fe80::4/64","a un servidor accesible desde Internet",0,"Es link-local (FE80::/10): se autogenera en toda interfaz, solo vale en el enlace local y nunca se rutea. Un servidor de Internet necesita una dirección global (2000::/3)."],
+["fe80::1/64","a un router para hablar con los vecinos del mismo enlace",1,"La link-local sirve dentro del enlace (por ejemplo, como next hop o para NDP). Lo que no puede es usarse para alcanzar equipos de otras redes."],
+["ff02::1","a un host",0,"Es multicast (FF00::/8): FF02::1 identifica a todos los nodos del enlace. No se asigna como dirección unicast, ni puede ser origen de un paquete."],
+["ff05::1:3","a un host",0,"Todo FF00::/8 es multicast: identifica un grupo, no una interfaz."],
+["::1/128","a la interfaz de red de un host",0,"Es loopback (equivale a 127.0.0.1). Solo sirve dentro del equipo."],
+["::/128","a un host",0,"Es la dirección sin especificar: significa «todavía no tengo dirección» (se usa como origen en DAD). No es localhost y no se asigna."],
+["2800:340:12::10/64","a un servidor accesible desde Internet",1,"Está dentro de 2000::/3 (unicast global): es la que cede el proveedor y sirve para Internet."],
+["fd12:3456:789a::5/64","a un host de una red interna",1,"Está en FC00::/7 (en la práctica FD00::/8): ULA, el equivalente a las privadas de IPv4. Sirve dentro de la red, no se rutea en Internet."],
+["2001::1b3:9ca1::1","a un host",0,"No es una dirección IPv6 válida: el «::» solo puede aparecer una vez, porque con dos no se sabe cuántos grupos de ceros reemplaza cada uno."]];
+let aq;
+function adrNew(){const R=n=>Math.floor(Math.random()*n);let it;
+if(R(10)<4){const pl=20+R(10),a=[10,163,172,192,200][R(5)],b=((a<<24)|(R(256)<<16)|(R(256)<<8)|R(256))>>>0,size=2**(32-pl),net=(Math.floor(b/size)*size)>>>0,bc=(net+size-1)>>>0,t=R(3),ad=t===1?net:t===2?bc:(net+1+R(size-2))>>>0;
+const ok=t===0,w=t===1?`es la dirección de red de ${ip2(net)}/${pl} (parte de host toda en 0): identifica a la red, no a un host.`:t===2?`es el broadcast de ${ip2(net)}/${pl} (parte de host toda en 1).`:`está entre ${ip2(net+1)} y ${ip2(bc-1)}, los hosts válidos de ${ip2(net)}/${pl}.`;
+it=[ip2(ad)+"/"+pl,"a un host",ok?1:0,`Con /${pl} la red es ${ip2(net)} y el broadcast ${ip2(bc)}. ${ip2(ad)} ${w}`]}
+else it=ADR[R(ADR.length)];
+aq={it,ch:null,done:0};
+$("sstage").innerHTML=`<span class="tag">¿Se puede asignar? · ${sk} de ${sn} correctas</span><p class="qtext">¿Sirve ${esc(it[0])} para asignar ${esc(it[1])}?</p><div class="sumb" role="group" aria-label="Respuesta"><button type="button" class="chip" id="ay" aria-pressed="false">Sí, es válida</button><button type="button" class="chip" id="ano" aria-pressed="false">No, no sirve</button></div><div id="afb"></div><div class="actions"><button type="button" class="btn primary" id="ack">Corregir</button><button type="button" class="btn" id="anx">Otra</button></div>`;
+const pick=v=>{if(aq.done)return;aq.ch=v;$("ay").setAttribute("aria-pressed",v);$("ano").setAttribute("aria-pressed",!v)};$("ay").onclick=()=>pick(true);$("ano").onclick=()=>pick(false);$("anx").onclick=sNew;$("ack").onclick=adrCheck}
+function adrCheck(){const q=aq;if(q.done)return;if(q.ch===null){$("afb").innerHTML='<p class="verdict bad">Elegí primero si es válida o no.</p>';return}q.done=1;sn++;const good=q.ch===!!q.it[2];if(good)sk++;$("ay").disabled=$("ano").disabled=true;
+$("afb").innerHTML=`<p class="verdict ${good?"ok":"bad"}">${good?"Correcto.":"Incorrecto."} ${q.it[2]?"Sí se puede asignar.":"No se puede asignar."}</p><p class="ex">${esc(q.it[3])}</p>`;$("anx").textContent="Siguiente"}
 
 setS(SM[0]);
 /* diagramas */
